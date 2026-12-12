@@ -19,9 +19,8 @@ internal sealed class TrayMenu : IDisposable
             CreateDurationMenu(),
             CreateModeMenu(),
             new ToolStripSeparator(),
-            // These two windows arrive in milestone 4.
-            new ToolStripMenuItem("Settings...") { Enabled = false },
-            new ToolStripMenuItem("About") { Enabled = false },
+            CreateItem("Settings...", () => SettingsClicked?.Invoke()),
+            CreateItem("About", () => AboutClicked?.Invoke()),
             new ToolStripSeparator(),
             CreateItem("Exit", () => ExitClicked?.Invoke()),
         ]);
@@ -31,6 +30,8 @@ internal sealed class TrayMenu : IDisposable
     public event Action<KeepAwakeDuration>? DurationClicked;
     public event Action? UntilTimeClicked;
     public event Action<KeepAwakeMode>? ModeClicked;
+    public event Action? SettingsClicked;
+    public event Action? AboutClicked;
     public event Action? ExitClicked;
 
     public ContextMenuStrip Strip { get; } = new();

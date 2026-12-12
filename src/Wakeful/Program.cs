@@ -7,9 +7,19 @@ namespace Wakeful;
 
 internal static class Program
 {
+    // The installer (milestone 6) uses this name to detect a running copy.
+    private const string InstanceName = "Wakeful.SingleInstance";
+
     [STAThread] // WinForms requires a single-threaded apartment.
     private static void Main()
     {
+        using var instance = new SingleInstance(InstanceName);
+        if (!instance.IsFirst)
+        {
+            instance.AskFirstToShowSettings();
+            return;
+        }
+
         // Send UI errors to the crash handler below instead of WinForms' own error window.
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         ApplicationConfiguration.Initialize();
@@ -19,7 +29,9 @@ internal static class Program
         var controller = new AppController(new PowerService(), store, TimeProvider.System, log.Write);
         HookExitPaths(controller, log);
 
-        using var tray = new TrayApplicationContext(controller);
+        var startup = new StartupRegistry(Environment.ProcessPath!);
+        using var tray = new TrayApplicationContext(controller, startup);
+        instance.Listen(tray.RequestShowSettings);
         Application.Run(tray);
 
         controller.Release(); // Normal exit.

@@ -76,6 +76,23 @@ public sealed class AppControllerTests : IDisposable
     }
 
     [Fact]
+    public void ApplySettings_TakesEffectImmediatelyAndIsSaved()
+    {
+        var controller = Create();
+        controller.Toggle();
+
+        // The clock says 12:00, so a window starting at 13:00 is not open yet.
+        controller.ApplySettings(new AppSettings
+        {
+            Schedule = new ScheduleSettings { Enabled = true, Start = new TimeOnly(13, 0) },
+        });
+
+        Assert.Equal(WakefulState.WaitingForSchedule, controller.Current.State);
+        Assert.Equal(["display", "release"], _power.Calls);
+        Assert.True(CreateStore().Load().Schedule.Enabled);
+    }
+
+    [Fact]
     public void TimerExpiry_ReleasesAndNotifiesOnce()
     {
         var controller = Create();

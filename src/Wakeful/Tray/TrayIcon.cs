@@ -1,4 +1,5 @@
 using Wakeful.Scheduling;
+using Wakeful.UI;
 
 namespace Wakeful.Tray;
 
@@ -7,9 +8,9 @@ internal sealed class TrayIcon : IDisposable
 {
     private const int NotificationMilliseconds = 5000; // Windows may use its own duration instead.
 
-    private readonly Icon _activeIcon = LoadIcon("active.ico");
-    private readonly Icon _waitingIcon = LoadIcon("waiting.ico");
-    private readonly Icon _idleIcon = LoadIcon("idle.ico");
+    private readonly Icon _activeIcon = AppIcons.Load("active.ico", SystemInformation.SmallIconSize);
+    private readonly Icon _waitingIcon = AppIcons.Load("waiting.ico", SystemInformation.SmallIconSize);
+    private readonly Icon _idleIcon = AppIcons.Load("idle.ico", SystemInformation.SmallIconSize);
     private readonly NotifyIcon _notifyIcon;
 
     // Windows reports a double-click as a single click first. Waiting for the system's
@@ -27,6 +28,8 @@ internal sealed class TrayIcon : IDisposable
 
     /// <summary>A left click that turned out not to be a double-click.</summary>
     public event Action? Clicked;
+
+    public event Action? DoubleClicked;
 
     public void Update(WakefulState state, string tooltip)
     {
@@ -73,20 +76,16 @@ internal sealed class TrayIcon : IDisposable
 
     private void OnMouseDoubleClick(object? sender, MouseEventArgs e)
     {
-        // Cancels the pending toggle. Milestone 4 also opens the settings window here.
-        _singleClickTimer.Stop();
+        if (e.Button == MouseButtons.Left)
+        {
+            _singleClickTimer.Stop(); // Cancels the pending toggle.
+            DoubleClicked?.Invoke();
+        }
     }
 
     private void OnSingleClickConfirmed(object? sender, EventArgs e)
     {
         _singleClickTimer.Stop();
         Clicked?.Invoke();
-    }
-
-    private static Icon LoadIcon(string name)
-    {
-        using var stream = typeof(TrayIcon).Assembly.GetManifestResourceStream(name)
-            ?? throw new InvalidOperationException($"Icon {name} is missing from the exe.");
-        return new Icon(stream, SystemInformation.SmallIconSize);
     }
 }

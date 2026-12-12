@@ -60,4 +60,15 @@ internal static partial class NativeMethods
     [LibraryImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)] // Windows BOOL is 4 bytes; a C# bool is 1.
     internal static partial bool GetSystemPowerStatus(out SystemPowerStatus status);
+
+    /// <summary>ASFW_ANY: allow any process, instead of one process id.</summary>
+    internal const int AnyProcess = -1;
+
+    /// <summary>
+    /// Lets another process bring its window to the front. Only works while the caller has
+    /// that right itself, as a program the user has just started does. False on failure.
+    /// </summary>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool AllowSetForegroundWindow(int processId);
 }

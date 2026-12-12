@@ -1,0 +1,337 @@
+using System.Globalization;
+using System.Security;
+using Wakeful.Settings;
+using Wakeful.Tray;
+
+namespace Wakeful.UI;
+
+/// <summary>
+/// The settings window. It shows the values it is given and passes edited ones to the save
+/// callback. Closing or minimizing it discards unsaved edits and leaves Wakeful in the tray.
+/// </summary>
+public sealed class SettingsForm : Form
+{
+    private static readonly KeepAwakeDuration[] Durations = Enum.GetValues<KeepAwakeDuration>();
+
+    private static readonly DayOfWeek[] WeekFromMonday =
+    [
+        DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday,
+        DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday,
+    ];
+
+    private readonly AppSettings _original;
+    private readonly Action<AppSettings, bool> _save;
+
+    private readonly RadioButton _systemOnly = CreateRadio(KeepAwakeMode.SystemOnly);
+    private readonly RadioButton _systemAndDisplay = CreateRadio(KeepAwakeMode.SystemAndDisplay);
+    private readonly RadioButton _simulateActivity = CreateRadio(KeepAwakeMode.SimulateActivity);
+    private readonly ComboBox _method = CreateDropDown("Input method", "F15 key", "1-pixel mouse nudge");
+    private readonly NumericUpDown _interval = CreateNumber(
+        "Interval in seconds", AppSettings.MinIntervalSeconds, AppSettings.MaxIntervalSeconds, step: 30);
+    private readonly ComboBox _defaultDuration = CreateDropDown(
+        "Default duration", Durations.Select(DisplayText.NameOf).ToArray());
+
+    private readonly CheckBox _scheduleEnabled = CreateCheck("Only be active during these times");
+    private readonly CheckBox[] _days = WeekFromMonday.Select(CreateDayCheck).ToArray();
+    private readonly DateTimePicker _start = CreateTimePicker("Start time");
+    private readonly DateTimePicker _end = CreateTimePicker("End time");
+
+    private readonly CheckBox _batteryEnabled = CreateCheck("Pause when on battery below");
+    private readonly NumericUpDown _batteryThreshold = CreateNumber(
+        "Battery percent", BatterySettings.MinThresholdPercent, BatterySettings.MaxThresholdPercent, step: 5);
+
+    private readonly CheckBox _startWithWindows = CreateCheck("Start with Windows");
+    private readonly CheckBox _startMinimized = CreateCheck("Start minimized to tray");
+    private readonly CheckBox _activateOnLaunch = CreateCheck("Activate automatically on launch");
+    private readonly CheckBox _showNotifications = CreateCheck("Show notifications");
+
+    /// <param name="save">Receives the new settings and whether to start with Windows.</param>
+    public SettingsForm(AppSettings settings, bool startWithWindows, Action<AppSettings, bool> save)
+    {
+        _original = settings;
+        _save = save;
+
+        SetUpWindow();
+        Controls.Add(CreateLayout());
+        ShowValues(settings, startWithWindows);
+
+        _simulateActivity.CheckedChanged += (_, _) => UpdateEnabledControls();
+        _scheduleEnabled.CheckedChanged += (_, _) => UpdateEnabledControls();
+        _batteryEnabled.CheckedChanged += (_, _) => UpdateEnabledControls();
+        UpdateEnabledControls();
+    }
+
+    public bool StartWithWindows => _startWithWindows.Checked;
+
+    /// <summary>The settings as currently shown in the window.</summary>
+    public AppSettings ReadValues() => _original with
+    {
+        Mode = ReadMode(),
+        ActivityMethod = (ActivityMethod)_method.SelectedIndex,
+        ActivityIntervalSeconds = (int)_interval.Value,
+        DefaultDuration = Durations[_defaultDuration.SelectedIndex],
+        Schedule = new ScheduleSettings
+        {
+            Enabled = _scheduleEnabled.Checked,
+            Days = WeekFromMonday.Where((_, index) => _days[index].Checked).ToArray(),
+            Start = ReadTime(_start),
+            End = ReadTime(_end),
+        },
+        Battery = new BatterySettings
+        {
+            Enabled = _batteryEnabled.Checked,
+            ThresholdPercent = (int)_batteryThreshold.Value,
+        },
+        StartMinimized = _startMinimized.Checked,
+        ActivateOnLaunch = _activateOnLaunch.Checked,
+        ShowNotifications = _showNotifications.Checked,
+    };
+
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        if (WindowState == FormWindowState.Minimized)
+        {
+            Close(); // Wakeful itself keeps running in the tray.
+        }
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            Icon?.Dispose();
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void SetUpWindow()
+    {
+        Text = "Wakeful Settings";
+        Icon = AppIcons.Load("active.ico", SystemInformation.IconSize);
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = false;
+        StartPosition = FormStartPosition.CenterScreen;
+
+        // Lets WinForms scale everything on high-DPI screens.
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoSize = true;
+        AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        Padding = new Padding(8);
+    }
+
+    // ---- Moving values in and out of the controls ----
+
+    private void ShowValues(AppSettings settings, bool startWithWindows)
+    {
+        _systemOnly.Checked = settings.Mode == KeepAwakeMode.SystemOnly;
+        _systemAndDisplay.Checked = settings.Mode == KeepAwakeMode.SystemAndDisplay;
+        _simulateActivity.Checked = settings.Mode == KeepAwakeMode.SimulateActivity;
+        _method.SelectedIndex = (int)settings.ActivityMethod;
+        _interval.Value = settings.ActivityIntervalSeconds;
+        _defaultDuration.SelectedIndex = Array.IndexOf(Durations, settings.DefaultDuration);
+
+        _scheduleEnabled.Checked = settings.Schedule.Enabled;
+        for (var index = 0; index < _days.Length; index++)
+        {
+            _days[index].Checked = settings.Schedule.Days.Contains(WeekFromMonday[index]);
+        }
+
+        _start.Value = DateTime.Today + settings.Schedule.Start.ToTimeSpan();
+        _end.Value = DateTime.Today + settings.Schedule.End.ToTimeSpan();
+
+        _batteryEnabled.Checked = settings.Battery.Enabled;
+        _batteryThreshold.Value = settings.Battery.ThresholdPercent;
+
+        _startWithWindows.Checked = startWithWindows;
+        _startMinimized.Checked = settings.StartMinimized;
+        _activateOnLaunch.Checked = settings.ActivateOnLaunch;
+        _showNotifications.Checked = settings.ShowNotifications;
+    }
+
+    private KeepAwakeMode ReadMode()
+    {
+        if (_systemOnly.Checked)
+        {
+            return KeepAwakeMode.SystemOnly;
+        }
+
+        return _simulateActivity.Checked ? KeepAwakeMode.SimulateActivity : KeepAwakeMode.SystemAndDisplay;
+    }
+
+    private static TimeOnly ReadTime(DateTimePicker picker) => new(picker.Value.Hour, picker.Value.Minute);
+
+    private void UpdateEnabledControls()
+    {
+        _method.Enabled = _simulateActivity.Checked;
+        _interval.Enabled = _simulateActivity.Checked;
+
+        foreach (var day in _days)
+        {
+            day.Enabled = _scheduleEnabled.Checked;
+        }
+
+        _start.Enabled = _scheduleEnabled.Checked;
+        _end.Enabled = _scheduleEnabled.Checked;
+        _batteryThreshold.Enabled = _batteryEnabled.Checked;
+    }
+
+    private void OnSaveClicked(object? sender, EventArgs e)
+    {
+        var settings = ReadValues();
+        if (settings.Schedule.Enabled && settings.Schedule.Days.Count == 0)
+        {
+            ShowProblem("Choose at least one day for the schedule, or turn the schedule off.");
+            return;
+        }
+
+        try
+        {
+            _save(settings, StartWithWindows);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            ShowProblem($"Your settings could not be saved.\n\n{ex.Message}");
+            return;
+        }
+
+        Close();
+    }
+
+    private void ShowProblem(string message) =>
+        MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+
+    // ---- Layout ----
+
+    private TableLayoutPanel CreateLayout()
+    {
+        // Two columns keep the window short enough for small laptop screens.
+        var layout = new TableLayoutPanel
+        {
+            AutoSize = true,
+            ColumnCount = 2,
+            Location = new Point(Padding.Left, Padding.Top),
+        };
+        layout.Controls.Add(CreateModeGroup(), 0, 0);
+        layout.Controls.Add(CreateScheduleGroup(), 1, 0);
+        layout.Controls.Add(CreateBatteryGroup(), 0, 1);
+        layout.Controls.Add(CreateGeneralGroup(), 1, 1);
+
+        var buttons = CreateButtons();
+        layout.Controls.Add(buttons, 0, 2);
+        layout.SetColumnSpan(buttons, 2);
+        return layout;
+    }
+
+    private GroupBox CreateModeGroup() => CreateGroup(
+        "Mode",
+        _systemOnly,
+        _systemAndDisplay,
+        _simulateActivity,
+        CreateRow(CreateLabel("Input:"), _method),
+        CreateRow(CreateLabel("After"), _interval, CreateLabel("seconds without input")));
+
+    private GroupBox CreateScheduleGroup() => CreateGroup(
+        "Schedule",
+        _scheduleEnabled,
+        CreateRow(_days[..4]),
+        CreateRow(_days[4..]),
+        CreateRow(CreateLabel("From"), _start, CreateLabel("to"), _end),
+        CreateLabel("An end time before the start runs overnight."));
+
+    private GroupBox CreateBatteryGroup() => CreateGroup(
+        "Battery and timer",
+        CreateRow(_batteryEnabled, _batteryThreshold, CreateLabel("%")),
+        CreateRow(CreateLabel("When turned on, stay on for:"), _defaultDuration));
+
+    private GroupBox CreateGeneralGroup() => CreateGroup(
+        "General", _startWithWindows, _startMinimized, _activateOnLaunch, _showNotifications);
+
+    private FlowLayoutPanel CreateButtons()
+    {
+        var save = new Button { Text = "Save", AutoSize = true };
+        var cancel = new Button { Text = "Cancel", AutoSize = true };
+        save.Click += OnSaveClicked;
+        cancel.Click += (_, _) => Close();
+        AcceptButton = save;   // Enter
+        CancelButton = cancel; // Esc
+
+        var row = CreateRow(save, cancel);
+        row.Anchor = AnchorStyles.Right;
+        return row;
+    }
+
+    private static GroupBox CreateGroup(string title, params Control[] rows)
+    {
+        var stack = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            Dock = DockStyle.Fill,
+        };
+        stack.Controls.AddRange(rows);
+
+        var group = new GroupBox
+        {
+            Text = title,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Fill,
+            Padding = new Padding(8),
+        };
+        group.Controls.Add(stack);
+        return group;
+    }
+
+    private static FlowLayoutPanel CreateRow(params Control[] controls)
+    {
+        var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
+        row.Controls.AddRange(controls);
+        return row;
+    }
+
+    // Anchoring to the left only centers the text vertically within its row.
+    private static Label CreateLabel(string text) =>
+        new() { Text = text, AutoSize = true, Anchor = AnchorStyles.Left };
+
+    private static CheckBox CreateCheck(string text) =>
+        new() { Text = text, AutoSize = true, Anchor = AnchorStyles.Left };
+
+    private static CheckBox CreateDayCheck(DayOfWeek day) => CreateCheck(day.ToString()[..3]);
+
+    private static RadioButton CreateRadio(KeepAwakeMode mode) =>
+        new() { Text = DisplayText.NameOf(mode), AutoSize = true };
+
+    private static ComboBox CreateDropDown(string accessibleName, params string[] items)
+    {
+        var dropDown = new ComboBox
+        {
+            DropDownStyle = ComboBoxStyle.DropDownList,
+            AccessibleName = accessibleName,
+            Width = 150,
+        };
+        dropDown.Items.AddRange(items);
+        return dropDown;
+    }
+
+    private static NumericUpDown CreateNumber(string accessibleName, int minimum, int maximum, int step) => new()
+    {
+        AccessibleName = accessibleName,
+        Minimum = minimum,
+        Maximum = maximum,
+        Increment = step,
+        Width = 60,
+    };
+
+    private static DateTimePicker CreateTimePicker(string accessibleName) => new()
+    {
+        AccessibleName = accessibleName,
+        Format = DateTimePickerFormat.Custom,
+        CustomFormat = CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern,
+        ShowUpDown = true,
+        Width = 110, // Room for "12:00 PM" at any scale.
+    };
+}

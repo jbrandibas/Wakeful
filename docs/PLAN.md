@@ -33,7 +33,7 @@ src/Wakeful/
   Settings/        AppSettings, SettingsStore
   Platform/        NativeMethods (all P/Invoke), StartupRegistry, SingleInstance, FileLog
   Tray/            TrayApplicationContext, TrayIcon, TrayMenu, DisplayText
-  UI/              SettingsForm, UntilTimeDialog, AboutDialog
+  UI/              SettingsForm, UntilTimeDialog, AboutDialog, AppIcons
   Properties/PublishProfiles/   framework-dependent.pubxml, self-contained.pubxml
 tests/Wakeful.Tests/
 tools/Wakeful.Harness/   console proof tool, never shipped
@@ -93,7 +93,7 @@ A battery pause uses the gray icon with its own tooltip text. The "next active" 
 - [x] **1. Scaffold and settings.** Install SDK, `git init`, solution, `docs/PLAN.md` (this plan), `CLAUDE.md` (under 60 lines), LICENSE, `.gitignore`, settings module with tests, `ci.yml`.
 - [x] **2. Power and scheduler.** P/Invoke layer, power service, pure scheduler with tests, console harness with a `--fake-battery` option.
 - [x] **3. Tray.** Three state icons and their script, resume-from-sleep handling, menu, toggle, quick timers, "until" dialog, countdown tooltip, notifications, log file, release of state on every exit path.
-- [ ] **4. Settings window.** All controls, Save/Cancel applied live, start with Windows, single instance, About.
+- [x] **4. Settings window.** All controls, Save/Cancel applied live, start with Windows, single instance, About.
 - [ ] **5. Simulate activity.** F15 and mouse nudge with idle detection; battery rule and schedule wired into the running app.
 - [ ] **6. Packaging.** Two publish profiles, per-user Inno Setup script, exe icon, version info.
 - [ ] **7. Release.** `release.yml` (builds, zips, SHA-256 checksums, notes from CHANGELOG), README with FAQ, CHANGELOG, issue templates, local `v0.1.0` tag. No push.

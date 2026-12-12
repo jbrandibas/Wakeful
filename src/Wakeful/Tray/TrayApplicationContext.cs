@@ -1,5 +1,7 @@
 using Microsoft.Win32;
+using Wakeful.Platform;
 using Wakeful.Scheduling;
+using Wakeful.Settings;
 using Wakeful.UI;
 
 namespace Wakeful.Tray;
@@ -8,15 +10,19 @@ namespace Wakeful.Tray;
 internal sealed class TrayApplicationContext : ApplicationContext
 {
     private readonly AppController _controller;
+    private readonly StartupRegistry _startup;
     private readonly TrayMenu _menu = new();
     private readonly TrayIcon _icon;
     private readonly System.Windows.Forms.Timer _tickTimer = new() { Interval = 1000 };
     private readonly SynchronizationContext _uiThread;
     private UntilTimeDialog? _untilTimeDialog;
+    private SettingsForm? _settingsForm;
+    private bool _aboutIsOpen;
 
-    public TrayApplicationContext(AppController controller)
+    public TrayApplicationContext(AppController controller, StartupRegistry startup)
     {
         _controller = controller;
+        _startup = startup;
         _icon = new TrayIcon(_menu.Strip);
 
         // Creating the menu above made WinForms set this up for the UI thread.
@@ -24,10 +30,13 @@ internal sealed class TrayApplicationContext : ApplicationContext
             ?? throw new InvalidOperationException("Must be created on the UI thread.");
 
         _icon.Clicked += controller.Toggle;
+        _icon.DoubleClicked += ShowSettings;
         _menu.ToggleClicked += controller.Toggle;
         _menu.DurationClicked += controller.KeepAwakeFor;
         _menu.ModeClicked += controller.SetMode;
         _menu.UntilTimeClicked += AskForEndTime;
+        _menu.SettingsClicked += ShowSettings;
+        _menu.AboutClicked += ShowAbout;
         _menu.ExitClicked += ExitThread;
 
         controller.Updated += Refresh;
@@ -38,7 +47,15 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
         controller.Start();
         _tickTimer.Start();
+
+        if (!controller.Settings.StartMinimized)
+        {
+            ShowSettings();
+        }
     }
+
+    /// <summary>Safe to call from any thread. Used when Wakeful is launched a second time.</summary>
+    public void RequestShowSettings() => _uiThread.Post(_ => ShowSettings(), null);
 
     protected override void Dispose(bool disposing)
     {
@@ -50,6 +67,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _controller.TimerExpired -= NotifyTimerExpired;
             _tickTimer.Dispose();
             _untilTimeDialog?.Dispose();
+            _settingsForm?.Dispose();
             _icon.Dispose();
             _menu.Dispose();
         }
@@ -86,6 +104,42 @@ internal sealed class TrayApplicationContext : ApplicationContext
             ? "Wakeful is now idle, so your PC can sleep normally."
             : "Wakeful is following your schedule again.";
         _icon.ShowNotification("Keep-awake timer finished", text);
+    }
+
+    private void ShowSettings()
+    {
+        if (_settingsForm is null)
+        {
+            _settingsForm = new SettingsForm(_controller.Settings, _startup.IsEnabled, SaveSettings);
+            _settingsForm.FormClosed += (_, _) => _settingsForm = null;
+            _settingsForm.Show();
+        }
+
+        _settingsForm.Activate(); // Brings it to the front.
+    }
+
+    private void SaveSettings(AppSettings settings, bool startWithWindows)
+    {
+        // Only touch the registry on a real change, so saving something else never removes
+        // an entry that belongs to a copy of Wakeful in another folder.
+        if (startWithWindows != _startup.IsEnabled)
+        {
+            _startup.SetEnabled(startWithWindows);
+        }
+
+        _controller.ApplySettings(settings);
+    }
+
+    private void ShowAbout()
+    {
+        if (_aboutIsOpen)
+        {
+            return;
+        }
+
+        _aboutIsOpen = true;
+        AboutDialog.Show();
+        _aboutIsOpen = false;
     }
 
     private void AskForEndTime()

@@ -94,6 +94,15 @@ public sealed class AppController
         Evaluate();
     }
 
+    /// <summary>Saves new settings and applies them now. Throws if the file can't be written.</summary>
+    public void ApplySettings(AppSettings settings)
+    {
+        _store.Save(settings);
+        Settings = settings.Normalize();
+        Evaluate();
+    }
+
+    /// <summary>Changes the mode from the tray menu. A failed save is only logged.</summary>
     public void SetMode(KeepAwakeMode mode)
     {
         Settings = Settings with { Mode = mode };
