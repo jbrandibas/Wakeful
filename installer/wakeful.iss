@@ -9,6 +9,8 @@
 #define AppExe "Wakeful.exe"
 ; Same name as InstanceName in src/Wakeful/Program.cs.
 #define InstanceName "Wakeful.SingleInstance"
+; Same name as ValueName in src/Wakeful/Platform/StartupRegistry.cs.
+#define StartupValue "Wakeful"
 #define SourceExe "..\artifacts\self-contained\" + AppExe
 ; Read the version from the exe, so it is only ever set in Directory.Build.props.
 #define AppVersion GetStringFileInfo(SourceExe, "ProductVersion")
@@ -32,7 +34,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ; "please close it" message instead of replacing files that are in use.
 AppMutex={#InstanceName}
 
-; Don't re-tick "Start with Windows" on upgrades. The user may have turned it off in the app.
+; Don't repeat the choices made in the last setup. The user may have changed "Start with Windows"
+; in the app since then, so the code below ticks the box from the current setting instead.
 UsePreviousTasks=no
 
 OutputDir=..\artifacts\installer
@@ -55,7 +58,7 @@ Name: "{autoprograms}\Wakeful"; Filename: "{app}\{#AppExe}"
 
 [Registry]
 ; The same value that the "Start with Windows" setting in the app writes.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Wakeful"; ValueData: """{app}\{#AppExe}"""; Tasks: startup
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#StartupValue}"; ValueData: """{app}\{#AppExe}"""; Tasks: startup
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Start Wakeful now"; Flags: nowait postinstall skipifsilent
@@ -65,6 +68,9 @@ const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   EVENT_MODIFY_STATE = 2;      { Permission to signal an event. }
   CloseTimeoutSeconds = 10;
+
+var
+  StartupBoxIsSet: Boolean;
 
 { Opens an event that another program created. Returns 0 if it doesn't exist. }
 function OpenEvent(Access: LongWord; Inherit: BOOL; Name: String): THandle;
@@ -125,6 +131,39 @@ begin
   Result := OfferToCloseWakeful('uninstall');
 end;
 
+{ Uninstalling has to remove the startup entry, so it leaves this empty file next to the saved
+  settings to remember that "Start with Windows" was on. }
+function StartupNote: String;
+begin
+  Result := ExpandConstant('{userappdata}\Wakeful\start-with-windows');
+end;
+
+{ Ticks the startup box if "Start with Windows" is on now, or was on when last uninstalled.
+  A /TASKS= choice on the command line wins. }
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if (CurPageID = wpSelectTasks) and not StartupBoxIsSet then
+  begin
+    StartupBoxIsSet := True; { Only once, so going Back and Next keeps the user's choice. }
+    if (ExpandConstant('{param:TASKS|none given}') = 'none given')
+      and (RegValueExists(HKEY_CURRENT_USER, RunKey, '{#StartupValue}') or FileExists(StartupNote)) then
+    begin
+      WizardSelectTasks('startup');
+    end;
+  end;
+end;
+
+{ A ticked box is handled by the Registry section. An unticked one has to turn startup off. }
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+  begin
+    if not WizardIsTaskSelected('startup') then
+      RegDeleteValue(HKEY_CURRENT_USER, RunKey, '{#StartupValue}');
+    DeleteFile(StartupNote); { It has done its job. }
+  end;
+end;
+
 { Removes the startup entry whether the installer or the app created it, but leaves it alone
   if it starts a copy of Wakeful in another folder. }
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -132,9 +171,11 @@ var
   Command: String;
 begin
   if (CurUninstallStep = usUninstall)
-    and RegQueryStringValue(HKEY_CURRENT_USER, RunKey, 'Wakeful', Command)
+    and RegQueryStringValue(HKEY_CURRENT_USER, RunKey, '{#StartupValue}', Command)
     and (CompareText(Command, ExpandConstant('"{app}\{#AppExe}"')) = 0) then
   begin
-    RegDeleteValue(HKEY_CURRENT_USER, RunKey, 'Wakeful');
+    RegDeleteValue(HKEY_CURRENT_USER, RunKey, '{#StartupValue}');
+    ForceDirectories(ExtractFileDir(StartupNote));
+    SaveStringToFile(StartupNote, '', False);
   end;
 end;

@@ -8,7 +8,7 @@ namespace Wakeful.Platform;
 /// </summary>
 public sealed class StartupRegistry
 {
-    private const string ValueName = "Wakeful";
+    private const string ValueName = "Wakeful"; // installer/wakeful.iss uses the same name.
 
     private readonly string _keyPath;
     private readonly string _command;
