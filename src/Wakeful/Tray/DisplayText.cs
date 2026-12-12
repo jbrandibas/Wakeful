@@ -28,7 +28,16 @@ public static class DisplayText
 
     /// <summary>The tray tooltip, for example "Wakeful: Active (System + display), 42 min left".</summary>
     public static string Tooltip(Decision decision, AppSettings settings, DateTimeOffset now) =>
-        "Wakeful: " + decision.State switch
+        "Wakeful: " + Describe(decision, settings, now);
+
+    /// <summary>The line at the top of the settings window.</summary>
+    public static string StatusLine(Decision decision, AppSettings settings, DateTimeOffset now) =>
+        decision.State == WakefulState.Off
+            ? "Wakeful is off. Click the tray icon to turn it on."
+            : "Wakeful is on: " + Describe(decision, settings, now);
+
+    private static string Describe(Decision decision, AppSettings settings, DateTimeOffset now) =>
+        decision.State switch
         {
             WakefulState.Active => $"Active ({NameOf(settings.Mode)}){TimeLeft(decision.Session.TimerEnd, now)}",
             WakefulState.WaitingForSchedule => $"Waiting for schedule{NextActive(decision.NextStart)}",

@@ -91,6 +91,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var decision = _controller.Current;
         _icon.Update(decision.State, DisplayText.Tooltip(decision, _controller.Settings, _controller.Now));
         _menu.Update(decision, _controller.Settings.Mode);
+        _settingsForm?.ShowStatus(DisplayText.StatusLine(decision, _controller.Settings, _controller.Now));
     }
 
     private void NotifyTimerExpired(Decision next)
@@ -112,6 +113,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             _settingsForm = new SettingsForm(_controller.Settings, _startup.IsEnabled, SaveSettings);
             _settingsForm.FormClosed += (_, _) => _settingsForm = null;
+            Refresh(); // Fills in the status line before the window appears.
             _settingsForm.Show();
         }
 

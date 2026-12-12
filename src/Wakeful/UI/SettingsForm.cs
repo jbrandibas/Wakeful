@@ -22,6 +22,8 @@ public sealed class SettingsForm : Form
     private readonly AppSettings _original;
     private readonly Action<AppSettings, bool> _save;
 
+    private readonly Label _status = CreateLabel("");
+
     private readonly RadioButton _systemOnly = CreateRadio(KeepAwakeMode.SystemOnly);
     private readonly RadioButton _systemAndDisplay = CreateRadio(KeepAwakeMode.SystemAndDisplay);
     private readonly RadioButton _simulateActivity = CreateRadio(KeepAwakeMode.SimulateActivity);
@@ -62,6 +64,16 @@ public sealed class SettingsForm : Form
     }
 
     public bool StartWithWindows => _startWithWindows.Checked;
+
+    /// <summary>Shows whether Wakeful is on. Saved settings alone don't turn it on.</summary>
+    public void ShowStatus(string text)
+    {
+        // Called every second, so only redraw when the text changes.
+        if (_status.Text != text)
+        {
+            _status.Text = text;
+        }
+    }
 
     /// <summary>The settings as currently shown in the window.</summary>
     public AppSettings ReadValues() => _original with
@@ -214,13 +226,17 @@ public sealed class SettingsForm : Form
             ColumnCount = 2,
             Location = new Point(Padding.Left, Padding.Top),
         };
-        layout.Controls.Add(CreateModeGroup(), 0, 0);
-        layout.Controls.Add(CreateScheduleGroup(), 1, 0);
-        layout.Controls.Add(CreateBatteryGroup(), 0, 1);
-        layout.Controls.Add(CreateGeneralGroup(), 1, 1);
+        _status.Margin = new Padding(3, 4, 3, 8);
+        layout.Controls.Add(_status, 0, 0);
+        layout.SetColumnSpan(_status, 2);
+
+        layout.Controls.Add(CreateModeGroup(), 0, 1);
+        layout.Controls.Add(CreateScheduleGroup(), 1, 1);
+        layout.Controls.Add(CreateBatteryGroup(), 0, 2);
+        layout.Controls.Add(CreateGeneralGroup(), 1, 2);
 
         var buttons = CreateButtons();
-        layout.Controls.Add(buttons, 0, 2);
+        layout.Controls.Add(buttons, 0, 3);
         layout.SetColumnSpan(buttons, 2);
         return layout;
     }
