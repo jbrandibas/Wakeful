@@ -11,13 +11,14 @@ C#, .NET 10 LTS (`net10.0-windows`), WinForms, System.Text.Json, xUnit.
 - Build: `dotnet build`
 - Test: `dotnet test`
 - Run: `dotnet run --project src/Wakeful`
+- Prove it on a real PC: `dotnet run --project tools/Wakeful.Harness -- --mode system`
 
 ## Folder layout
 
-- `src/Wakeful/` the app. `Settings/` exists now; `Power/`, `Input/`, `Scheduling/`,
-  `Platform/`, `Tray/` and `UI/` arrive with their milestones.
+- `src/Wakeful/` the app. `Settings/`, `Power/`, `Scheduling/` and `Platform/` exist now;
+  `Input/`, `Tray/` and `UI/` arrive with their milestones.
 - `tests/Wakeful.Tests/` unit tests
-- `tools/Wakeful.Harness/` console proof tool, never shipped (milestone 2)
+- `tools/Wakeful.Harness/` console proof tool, never shipped
 - `assets/` icon sources and generator script (milestone 3)
 - `installer/` Inno Setup script (milestone 6)
 

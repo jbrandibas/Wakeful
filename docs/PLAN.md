@@ -73,7 +73,7 @@ A battery pause uses the gray icon with its own tooltip text. The "next active" 
 - The schedule does not switch Wakeful on by itself. It must be toggled on, or set to activate on launch. README: auto-starting on a schedule = Start with Windows + Activate on launch.
 - If a timer expires *inside* the schedule window, Wakeful stays active, because the schedule has taken over.
 - Activate on launch uses the default duration, unless a schedule is enabled. Then it follows the schedule.
-- Overnight windows belong to the day they start: Friday 22:00 to 06:00 covers Saturday morning. Equal start and end means all day.
+- Overnight windows belong to the day they start: Friday 22:00 to 06:00 covers Saturday morning. Equal start and end means 24 hours from the start time.
 - "Until a specific time" rolls to tomorrow if that time has already passed.
 - Default mode is System + display.
 
@@ -91,7 +91,7 @@ A battery pause uses the gray icon with its own tooltip text. The "next active" 
 ## Milestones
 
 - [x] **1. Scaffold and settings.** Install SDK, `git init`, solution, `docs/PLAN.md` (this plan), `CLAUDE.md` (under 60 lines), LICENSE, `.gitignore`, settings module with tests, `ci.yml`.
-- [ ] **2. Power and scheduler.** P/Invoke layer, power service, pure scheduler with tests, console harness with a `--fake-battery` option.
+- [x] **2. Power and scheduler.** P/Invoke layer, power service, pure scheduler with tests, console harness with a `--fake-battery` option.
 - [ ] **3. Tray.** Three state icons and their script, resume-from-sleep handling, menu, toggle, quick timers, "until" dialog, countdown tooltip, notifications, log file, release of state on every exit path.
 - [ ] **4. Settings window.** All controls, Save/Cancel applied live, start with Windows, single instance, About.
 - [ ] **5. Simulate activity.** F15 and mouse nudge with idle detection; battery rule and schedule wired into the running app.
