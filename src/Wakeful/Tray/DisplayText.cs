@@ -30,11 +30,14 @@ public static class DisplayText
     public static string Tooltip(Decision decision, AppSettings settings, DateTimeOffset now) =>
         "Wakeful: " + Describe(decision, settings, now);
 
-    /// <summary>The line at the top of the settings window.</summary>
-    public static string StatusLine(Decision decision, AppSettings settings, DateTimeOffset now) =>
-        decision.State == WakefulState.Off
-            ? "Wakeful is off. Click the tray icon to turn it on."
-            : "Wakeful is on: " + Describe(decision, settings, now);
+    /// <summary>Explains the ACTIVE or INACTIVE status in the settings window.</summary>
+    public static string StatusDetail(Decision decision, AppSettings settings, DateTimeOffset now) =>
+        decision.State switch
+        {
+            WakefulState.Off => "Click the tray icon to turn it on.",
+            WakefulState.Active => NameOf(settings.Mode) + TimeLeft(decision.Session.TimerEnd, now),
+            _ => Describe(decision, settings, now),
+        };
 
     private static string Describe(Decision decision, AppSettings settings, DateTimeOffset now) =>
         decision.State switch

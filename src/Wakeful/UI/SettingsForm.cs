@@ -22,7 +22,12 @@ public sealed class SettingsForm : Form
     private readonly AppSettings _original;
     private readonly Action<AppSettings, bool> _save;
 
+    // Dark enough to read easily on the light window background.
+    private static readonly Color ActiveGreen = Color.FromArgb(0x10, 0x7C, 0x10);
+    private static readonly Color InactiveRed = Color.FromArgb(0xC4, 0x2B, 0x1C);
+
     private readonly Label _status = CreateLabel("");
+    private readonly Label _statusDetail = CreateLabel("");
 
     private readonly RadioButton _systemOnly = CreateRadio(KeepAwakeMode.SystemOnly);
     private readonly RadioButton _systemAndDisplay = CreateRadio(KeepAwakeMode.SystemAndDisplay);
@@ -65,14 +70,13 @@ public sealed class SettingsForm : Form
 
     public bool StartWithWindows => _startWithWindows.Checked;
 
-    /// <summary>Shows whether Wakeful is on. Saved settings alone don't turn it on.</summary>
-    public void ShowStatus(string text)
+    /// <summary>Shows whether the PC is being kept awake right now, and why or for how long.</summary>
+    public void ShowStatus(bool isActive, string detail)
     {
-        // Called every second, so only redraw when the text changes.
-        if (_status.Text != text)
-        {
-            _status.Text = text;
-        }
+        // Called every second. WinForms ignores values that haven't changed, so it won't flicker.
+        _status.Text = isActive ? "ACTIVE" : "INACTIVE";
+        _status.ForeColor = isActive ? ActiveGreen : InactiveRed;
+        _statusDetail.Text = detail;
     }
 
     /// <summary>The settings as currently shown in the window.</summary>
@@ -113,6 +117,7 @@ public sealed class SettingsForm : Form
         if (disposing)
         {
             Icon?.Dispose();
+            _status.Font.Dispose();
         }
 
         base.Dispose(disposing);
@@ -226,9 +231,9 @@ public sealed class SettingsForm : Form
             ColumnCount = 2,
             Location = new Point(Padding.Left, Padding.Top),
         };
-        _status.Margin = new Padding(3, 4, 3, 8);
-        layout.Controls.Add(_status, 0, 0);
-        layout.SetColumnSpan(_status, 2);
+        var status = CreateStatusRow();
+        layout.Controls.Add(status, 0, 0);
+        layout.SetColumnSpan(status, 2);
 
         layout.Controls.Add(CreateModeGroup(), 0, 1);
         layout.Controls.Add(CreateScheduleGroup(), 1, 1);
@@ -239,6 +244,15 @@ public sealed class SettingsForm : Form
         layout.Controls.Add(buttons, 0, 3);
         layout.SetColumnSpan(buttons, 2);
         return layout;
+    }
+
+    private FlowLayoutPanel CreateStatusRow()
+    {
+        _status.Font = new Font(Font, FontStyle.Bold);
+
+        var row = CreateRow(CreateLabel("Wakeful Status:"), _status, _statusDetail);
+        row.Margin = new Padding(0, 4, 0, 8);
+        return row;
     }
 
     private GroupBox CreateModeGroup() => CreateGroup(

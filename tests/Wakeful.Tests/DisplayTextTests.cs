@@ -38,17 +38,19 @@ public sealed class DisplayTextTests
     }
 
     [Fact]
-    public void StatusLine_SaysHowToTurnItOnOnlyWhenOff()
+    public void StatusDetail_ExplainsEachState()
     {
         var off = new Decision(WakefulState.Off, Session.Off);
         var active = new Decision(WakefulState.Active, new Session(IsOn: true, Now.AddMinutes(42)));
 
-        Assert.Equal(
-            "Wakeful is off. Click the tray icon to turn it on.",
-            DisplayText.StatusLine(off, new AppSettings(), Now));
-        Assert.Equal(
-            "Wakeful is on: Active (System + display), 42 min left",
-            DisplayText.StatusLine(active, new AppSettings(), Now));
+        var waiting = new Decision(
+            WakefulState.WaitingForSchedule, new Session(IsOn: true), NextStart: new DateTime(2026, 12, 14, 8, 0, 0));
+
+        Assert.Equal("Click the tray icon to turn it on.", Detail(off));
+        Assert.Equal("System + display, 42 min left", Detail(active));
+        Assert.Equal("Waiting for schedule, next active Mon 08:00", Detail(waiting));
+
+        static string Detail(Decision decision) => DisplayText.StatusDetail(decision, new AppSettings(), Now);
     }
 
     private static string Tooltip(WakefulState state, Session session, DateTime? nextStart = null) =>

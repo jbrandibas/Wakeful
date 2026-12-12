@@ -91,7 +91,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
         var decision = _controller.Current;
         _icon.Update(decision.State, DisplayText.Tooltip(decision, _controller.Settings, _controller.Now));
         _menu.Update(decision, _controller.Settings.Mode);
-        _settingsForm?.ShowStatus(DisplayText.StatusLine(decision, _controller.Settings, _controller.Now));
+        _settingsForm?.ShowStatus(
+            decision.ShouldBeActive,
+            DisplayText.StatusDetail(decision, _controller.Settings, _controller.Now));
     }
 
     private void NotifyTimerExpired(Decision next)
