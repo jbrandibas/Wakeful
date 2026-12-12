@@ -1,0 +1,36 @@
+name: Release
+
+# Runs when a version tag such as v0.1.0 is pushed.
+on:
+  push:
+    tags: ["v*"]
+
+# Needed to create the GitHub Release.
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      # Inno Setup 6 is already installed on GitHub's Windows machines.
+      - name: Build downloads
+        shell: pwsh
+        run: ./tools/build-release.ps1 -Tag $env:GITHUB_REF_NAME
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = (Get-ChildItem artifacts/release -File).FullName
+          gh release create $env:GITHUB_REF_NAME $files --verify-tag --title "Wakeful $env:GITHUB_REF_NAME" --notes-file artifacts/release-notes.md

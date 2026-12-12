@@ -15,12 +15,14 @@ C#, .NET 10 LTS (`net10.0-windows`), WinForms, System.Text.Json, xUnit.
 - Small exe (needs .NET 10): `dotnet publish src/Wakeful -p:PublishProfile=framework-dependent`
 - Standalone exe: `dotnet publish src/Wakeful -p:PublishProfile=self-contained`
 - Installer, after the standalone exe: `ISCC.exe installer/wakeful.iss` (Inno Setup 6)
+- Everything for a release, with checksums: `pwsh tools/build-release.ps1 -Tag v0.1.0`
 - All of these go to `artifacts/`. The version is set once, in `Directory.Build.props`.
 
 ## Folder layout
 
 - `src/Wakeful/` the app. `AppController.cs` connects the modules.
 - `tests/Wakeful.Tests/` unit tests
+- `tools/build-release.ps1` builds the downloads; `release.yml` runs it on version tags
 - `tools/Wakeful.Harness/` console proof tool, never shipped
 - `assets/` tray icons and `generate-icons.ps1`, the script that draws them
 - `installer/` Inno Setup script

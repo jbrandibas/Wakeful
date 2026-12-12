@@ -10,6 +10,8 @@ Wakeful is a Windows tray utility that keeps the PC awake, replacing a USB mouse
 |---|---|
 | Framework | **.NET 10 LTS** (`net10.0-windows`), replacing .NET 8, whose support ended 2026-11-10. Every ".NET 8" in the prompt becomes ".NET 10", including the README and runtime links. |
 | Settings window | Native Windows look: standard controls, system font. `design.md` applies only to the icon accent color (cyan `#27D3E0`). |
+| Settings status line | Added on request: a bold green ACTIVE or red INACTIVE, with the reason or time left. |
+| Installer | Added on request: offers to close a running copy, and keeps the Start with Windows choice across upgrades and reinstalls. |
 | Timer vs schedule | A hand-picked timer runs even outside the schedule window, then the schedule takes over again. |
 
 ## Tools needed
@@ -37,6 +39,7 @@ src/Wakeful/
   Properties/PublishProfiles/   framework-dependent.pubxml, self-contained.pubxml
 tests/Wakeful.Tests/
 tools/Wakeful.Harness/   console proof tool, never shipped
+tools/build-release.ps1  builds all downloads, used by release.yml
 installer/wakeful.iss
 .github/workflows/ci.yml, release.yml    .github/ISSUE_TEMPLATE/
 ```
@@ -96,7 +99,7 @@ A battery pause uses the gray icon with its own tooltip text. The "next active" 
 - [x] **4. Settings window.** All controls, Save/Cancel applied live, start with Windows, single instance, About.
 - [x] **5. Simulate activity.** F15 and mouse nudge with idle detection; battery rule and schedule wired into the running app.
 - [x] **6. Packaging.** Two publish profiles, per-user Inno Setup script, exe icon, version info.
-- [ ] **7. Release.** `release.yml` (builds, zips, SHA-256 checksums, notes from CHANGELOG), README with FAQ, CHANGELOG, issue templates, local `v0.1.0` tag. No push.
+- [x] **7. Release.** `release.yml` (builds, zips, SHA-256 checksums, notes from CHANGELOG), README with FAQ, CHANGELOG, issue templates, local `v0.1.0` tag. No push.
 
 Controls for features that arrive in milestone 5 are saved in milestone 4 but have no effect until then.
 
@@ -120,4 +123,6 @@ Every milestone: `dotnet build` with zero warnings, `dotnet test` passing, then 
 - Simulated input doesn't work while the PC is locked, so chat status may still go Away.
 - Windows (UIPI) blocks simulated input while an elevated (admin) window has focus. `SendInput` doesn't report this as the cause, so it may silently do nothing.
 - Some terminal programs can react to F15. The mouse nudge is the alternative.
+- On Modern Standby laptops, Windows drops the request on battery 5 minutes after the sleep timeout.
+- Keeping the display on doesn't stop a screen saver.
 - Teams and Slack control their own away rules, so green status can't be guaranteed.
