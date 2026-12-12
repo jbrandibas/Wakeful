@@ -8,4 +8,9 @@
     <!-- [LibraryImport] generates unsafe code behind the scenes. We write none ourselves. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tray icons are stored inside the exe. Redraw them with assets/generate-icons.ps1. -->
+    <EmbeddedResource Include="..\..\assets\*.ico" LogicalName="%(Filename).ico" />
+  </ItemGroup>
 </Project>

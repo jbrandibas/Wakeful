@@ -15,11 +15,11 @@ C#, .NET 10 LTS (`net10.0-windows`), WinForms, System.Text.Json, xUnit.
 
 ## Folder layout
 
-- `src/Wakeful/` the app. `Settings/`, `Power/`, `Scheduling/` and `Platform/` exist now;
-  `Input/`, `Tray/` and `UI/` arrive with their milestones.
+- `src/Wakeful/` the app. `AppController.cs` connects the modules. `Input/` arrives in
+  milestone 5.
 - `tests/Wakeful.Tests/` unit tests
 - `tools/Wakeful.Harness/` console proof tool, never shipped
-- `assets/` icon sources and generator script (milestone 3)
+- `assets/` tray icons and `generate-icons.ps1`, the script that draws them
 - `installer/` Inno Setup script (milestone 6)
 
 ## Conventions

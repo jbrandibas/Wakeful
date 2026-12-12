@@ -23,7 +23,7 @@ Wakeful is a Windows tray utility that keeps the PC awake, replacing a USB mouse
 Wakeful.sln  global.json  Directory.Build.props   (nullable, warnings as errors, version)
 CLAUDE.md  README.md  LICENSE  CHANGELOG.md  .gitignore
 docs/PLAN.md
-assets/            SVG sources, generate-icons.ps1, generated .ico files
+assets/            generate-icons.ps1 (the artwork source), generated .ico files
 src/Wakeful/
   Program.cs       startup, single instance, crash and exit hooks
   AppController.cs owns on/off state and timer; connects all modules
@@ -32,7 +32,7 @@ src/Wakeful/
   Scheduling/      Scheduler (pure), Decision, BatteryStatus
   Settings/        AppSettings, SettingsStore
   Platform/        NativeMethods (all P/Invoke), StartupRegistry, SingleInstance, FileLog
-  Tray/            TrayIcon, TrayMenu, TooltipText
+  Tray/            TrayApplicationContext, TrayIcon, TrayMenu, DisplayText
   UI/              SettingsForm, UntilTimeDialog, AboutDialog
   Properties/PublishProfiles/   framework-dependent.pubxml, self-contained.pubxml
 tests/Wakeful.Tests/
@@ -92,7 +92,7 @@ A battery pause uses the gray icon with its own tooltip text. The "next active" 
 
 - [x] **1. Scaffold and settings.** Install SDK, `git init`, solution, `docs/PLAN.md` (this plan), `CLAUDE.md` (under 60 lines), LICENSE, `.gitignore`, settings module with tests, `ci.yml`.
 - [x] **2. Power and scheduler.** P/Invoke layer, power service, pure scheduler with tests, console harness with a `--fake-battery` option.
-- [ ] **3. Tray.** Three state icons and their script, resume-from-sleep handling, menu, toggle, quick timers, "until" dialog, countdown tooltip, notifications, log file, release of state on every exit path.
+- [x] **3. Tray.** Three state icons and their script, resume-from-sleep handling, menu, toggle, quick timers, "until" dialog, countdown tooltip, notifications, log file, release of state on every exit path.
 - [ ] **4. Settings window.** All controls, Save/Cancel applied live, start with Windows, single instance, About.
 - [ ] **5. Simulate activity.** F15 and mouse nudge with idle detection; battery rule and schedule wired into the running app.
 - [ ] **6. Packaging.** Two publish profiles, per-user Inno Setup script, exe icon, version info.

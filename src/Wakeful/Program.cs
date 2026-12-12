@@ -1,11 +1,41 @@
+using Wakeful.Platform;
+using Wakeful.Power;
+using Wakeful.Settings;
+using Wakeful.Tray;
+
 namespace Wakeful;
 
 internal static class Program
 {
-    /// <summary>Placeholder entry point. The tray app arrives in milestone 3.</summary>
     [STAThread] // WinForms requires a single-threaded apartment.
     private static void Main()
     {
+        // Send UI errors to the crash handler below instead of WinForms' own error window.
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
         ApplicationConfiguration.Initialize();
+
+        var log = new FileLog(FileLog.DefaultFolder);
+        var store = new SettingsStore(SettingsStore.DefaultPath, message => log.Write("Warning: " + message));
+        var controller = new AppController(new PowerService(), store, TimeProvider.System, log.Write);
+        HookExitPaths(controller, log);
+
+        using var tray = new TrayApplicationContext(controller);
+        Application.Run(tray);
+
+        controller.Release(); // Normal exit.
+    }
+
+    /// <summary>
+    /// Releases the keep-awake request on crashes and early exits. If the process is killed
+    /// outright no code runs, but Windows drops the request itself when the thread ends.
+    /// </summary>
+    private static void HookExitPaths(AppController controller, FileLog log)
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            controller.Release();
+            log.Write($"Error: unexpected crash. {e.ExceptionObject}");
+        };
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => controller.Release();
     }
 }
