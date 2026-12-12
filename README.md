@@ -5,9 +5,7 @@ jiggler, so there's nothing to plug in and nothing to wiggle your mouse while yo
 
 It never needs admin rights, never connects to the network, and collects nothing.
 
-<!-- Screenshot: save one of the settings window as docs/screenshot.png, then replace the line below with:
-![The Wakeful settings window](docs/screenshot.png) -->
-*Screenshot coming soon.*
+![The Wakeful settings window](docs/screenshot.png)
 
 ## Download
 
