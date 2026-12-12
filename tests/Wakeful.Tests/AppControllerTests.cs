@@ -8,6 +8,7 @@ public sealed class AppControllerTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "WakefulTests-" + Guid.NewGuid());
     private readonly FakePower _power = new();
+    private readonly FakeInput _input = new(); // Says the user has been idle for an hour.
     private readonly FakeClock _clock = new(); // Starts Friday 2026-12-11 12:00.
     private readonly List<string> _log = [];
     private readonly List<Decision> _expiries = [];
@@ -194,6 +195,48 @@ public sealed class AppControllerTests : IDisposable
     }
 
     [Fact]
+    public void SimulateActivity_KeepsDisplayOnAndSendsInput()
+    {
+        Create(new AppSettings { Mode = KeepAwakeMode.SimulateActivity }).Toggle();
+
+        Assert.Equal(["display"], _power.Calls);
+        Assert.Equal([ActivityMethod.F15Key], _input.Sent);
+    }
+
+    [Theory]
+    [InlineData(KeepAwakeMode.SystemOnly)]
+    [InlineData(KeepAwakeMode.SystemAndDisplay)]
+    public void OtherModes_NeverSendInput(KeepAwakeMode mode)
+    {
+        Create(new AppSettings { Mode = mode }).Toggle();
+        Assert.Empty(_input.Sent);
+    }
+
+    [Fact]
+    public void SimulateActivity_SendsNothingWhileOffOrWaitingOrPaused()
+    {
+        var controller = Create(new AppSettings { Mode = KeepAwakeMode.SimulateActivity });
+        controller.Tick(); // Off.
+
+        controller.ApplySettings(controller.Settings with
+        {
+            Schedule = new ScheduleSettings { Enabled = true, Start = new TimeOnly(13, 0) },
+        });
+        controller.Toggle();
+        Assert.Equal(WakefulState.WaitingForSchedule, controller.Current.State);
+
+        _power.Battery = new BatteryStatus(IsOnBattery: true, ChargePercent: 10);
+        controller.ApplySettings(controller.Settings with
+        {
+            Schedule = new ScheduleSettings(),
+            Battery = new BatterySettings { Enabled = true },
+        });
+        Assert.Equal(WakefulState.PausedOnBattery, controller.Current.State);
+
+        Assert.Empty(_input.Sent);
+    }
+
+    [Fact]
     public void RefusedPowerRequest_IsLogged()
     {
         _power.Succeeds = false;
@@ -210,7 +253,7 @@ public sealed class AppControllerTests : IDisposable
         var store = CreateStore();
         store.Save(settings ?? new AppSettings());
 
-        var controller = new AppController(_power, store, _clock, _log.Add);
+        var controller = new AppController(_power, _input, store, _clock, _log.Add);
         controller.TimerExpired += _expiries.Add;
         controller.Start();
         return controller;
@@ -226,6 +269,7 @@ public sealed class AppControllerTests : IDisposable
     {
         public List<string> Calls { get; } = [];
         public bool Succeeds { get; set; } = true;
+        public BatteryStatus Battery { get; set; } = BatteryStatus.Unknown;
 
         public bool KeepAwake(bool keepDisplayOn)
         {
@@ -239,7 +283,7 @@ public sealed class AppControllerTests : IDisposable
             return Succeeds;
         }
 
-        public BatteryStatus ReadBattery() => BatteryStatus.Unknown;
+        public BatteryStatus ReadBattery() => Battery;
     }
 
     private sealed class FakeClock : TimeProvider

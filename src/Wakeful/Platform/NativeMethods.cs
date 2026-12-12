@@ -71,4 +71,96 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool AllowSetForegroundWindow(int processId);
+
+    /// <summary>LASTINPUTINFO. Size must be filled in before the call.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct LastInputInfo
+    {
+        internal uint Size;
+
+        /// <summary>When the last input happened, in milliseconds since Windows started.</summary>
+        internal uint Time;
+    }
+
+    /// <summary>Reads when this user last touched the keyboard or mouse. False on failure.</summary>
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool GetLastInputInfo(ref LastInputInfo info);
+
+    /// <summary>
+    /// VK_F15: a key that real keyboards no longer have, so almost no program reacts to it,
+    /// but Windows still counts it as activity.
+    /// </summary>
+    internal const ushort VirtualKeyF15 = 0x7E;
+
+    /// <summary>Says which part of <see cref="InputData"/> is filled in.</summary>
+    internal enum InputType : uint
+    {
+        Mouse = 0,
+        Keyboard = 1,
+    }
+
+    internal enum KeyEventFlags : uint
+    {
+        KeyDown = 0,
+
+        /// <summary>KEYEVENTF_KEYUP: the key is being released.</summary>
+        KeyUp = 2,
+    }
+
+    internal enum MouseEventFlags : uint
+    {
+        /// <summary>MOUSEEVENTF_MOVE: move by X and Y, relative to the current position.</summary>
+        Move = 1,
+    }
+
+    /// <summary>INPUT: one key or mouse event.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct InputEvent
+    {
+        internal InputType Type;
+        internal InputData Data;
+    }
+
+    /// <summary>A C union: both fields share the same memory, so only one is used at a time.</summary>
+    [StructLayout(LayoutKind.Explicit)]
+    internal struct InputData
+    {
+        [FieldOffset(0)]
+        internal MouseInput Mouse;
+
+        [FieldOffset(0)]
+        internal KeyboardInput Keyboard;
+    }
+
+    /// <summary>MOUSEINPUT. Unused fields stay 0 but must exist so the size is right.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct MouseInput
+    {
+        internal int X;
+        internal int Y;
+        internal uint MouseData;
+        internal MouseEventFlags Flags;
+        internal uint Time;
+        internal nuint ExtraInfo;
+    }
+
+    /// <summary>KEYBDINPUT.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct KeyboardInput
+    {
+        internal ushort VirtualKey;
+        internal ushort ScanCode;
+        internal KeyEventFlags Flags;
+        internal uint Time;
+        internal nuint ExtraInfo;
+    }
+
+    /// <summary>
+    /// Adds events to the keyboard and mouse input stream. Returns how many were accepted; fewer
+    /// than asked means they were blocked. Windows also ignores them without saying so when the
+    /// window in front runs as administrator (this protection is called UIPI).
+    /// </summary>
+    [LibraryImport("user32.dll")]
+    internal static partial uint SendInput(uint count, ReadOnlySpan<InputEvent> events, int eventSize);
 }

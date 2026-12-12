@@ -1,4 +1,5 @@
 using Wakeful.Harness;
+using Wakeful.Input;
 using Wakeful.Power;
 using Wakeful.Scheduling;
 using Wakeful.Settings;
@@ -11,9 +12,12 @@ if (options is null)
 }
 
 IPowerService power = new PowerService();
+var simulator = new ActivitySimulator(new InputService(), Log);
 var settings = new AppSettings
 {
     Mode = options.Mode,
+    ActivityMethod = options.Method,
+    ActivityIntervalSeconds = AppSettings.MinIntervalSeconds,
     Battery = new BatterySettings { Enabled = options.FakeBatteryPercent is not null },
 };
 var keepDisplayOn = options.Mode != KeepAwakeMode.SystemOnly;
@@ -38,6 +42,12 @@ try
         }
 
         Apply(decision.State);
+
+        var simulating = decision.ShouldBeActive && settings.Mode == KeepAwakeMode.SimulateActivity;
+        if (simulating && simulator.Update(DateTimeOffset.Now, settings))
+        {
+            Log($"Sent {settings.ActivityMethod}.");
+        }
 
         // With no keyboard attached (a script), stop once there is nothing left to do.
         if (Console.IsInputRedirected ? !session.IsOn : HandleKeys())

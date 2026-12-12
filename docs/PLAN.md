@@ -28,7 +28,7 @@ src/Wakeful/
   Program.cs       startup, single instance, crash and exit hooks
   AppController.cs owns on/off state and timer; connects all modules
   Power/           IPowerService, PowerService, battery reading
-  Input/           IInputService, InputService (idle time, F15, mouse nudge)
+  Input/           IInputService, InputService (idle time, F15, mouse nudge), ActivitySimulator
   Scheduling/      Scheduler (pure), Decision, BatteryStatus
   Settings/        AppSettings, SettingsStore
   Platform/        NativeMethods (all P/Invoke), StartupRegistry, SingleInstance, FileLog
@@ -94,7 +94,7 @@ A battery pause uses the gray icon with its own tooltip text. The "next active" 
 - [x] **2. Power and scheduler.** P/Invoke layer, power service, pure scheduler with tests, console harness with a `--fake-battery` option.
 - [x] **3. Tray.** Three state icons and their script, resume-from-sleep handling, menu, toggle, quick timers, "until" dialog, countdown tooltip, notifications, log file, release of state on every exit path.
 - [x] **4. Settings window.** All controls, Save/Cancel applied live, start with Windows, single instance, About.
-- [ ] **5. Simulate activity.** F15 and mouse nudge with idle detection; battery rule and schedule wired into the running app.
+- [x] **5. Simulate activity.** F15 and mouse nudge with idle detection; battery rule and schedule wired into the running app.
 - [ ] **6. Packaging.** Two publish profiles, per-user Inno Setup script, exe icon, version info.
 - [ ] **7. Release.** `release.yml` (builds, zips, SHA-256 checksums, notes from CHANGELOG), README with FAQ, CHANGELOG, issue templates, local `v0.1.0` tag. No push.
 

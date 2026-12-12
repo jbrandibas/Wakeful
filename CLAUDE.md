@@ -15,8 +15,7 @@ C#, .NET 10 LTS (`net10.0-windows`), WinForms, System.Text.Json, xUnit.
 
 ## Folder layout
 
-- `src/Wakeful/` the app. `AppController.cs` connects the modules. `Input/` arrives in
-  milestone 5.
+- `src/Wakeful/` the app. `AppController.cs` connects the modules.
 - `tests/Wakeful.Tests/` unit tests
 - `tools/Wakeful.Harness/` console proof tool, never shipped
 - `assets/` tray icons and `generate-icons.ps1`, the script that draws them

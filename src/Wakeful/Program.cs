@@ -1,3 +1,4 @@
+using Wakeful.Input;
 using Wakeful.Platform;
 using Wakeful.Power;
 using Wakeful.Settings;
@@ -26,7 +27,8 @@ internal static class Program
 
         var log = new FileLog(FileLog.DefaultFolder);
         var store = new SettingsStore(SettingsStore.DefaultPath, message => log.Write("Warning: " + message));
-        var controller = new AppController(new PowerService(), store, TimeProvider.System, log.Write);
+        var controller = new AppController(
+            new PowerService(), new InputService(), store, TimeProvider.System, log.Write);
         HookExitPaths(controller, log);
 
         var startup = new StartupRegistry(Environment.ProcessPath!);

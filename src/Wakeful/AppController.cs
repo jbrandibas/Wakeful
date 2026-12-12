@@ -1,3 +1,4 @@
+using Wakeful.Input;
 using Wakeful.Power;
 using Wakeful.Scheduling;
 using Wakeful.Settings;
@@ -14,6 +15,7 @@ public sealed class AppController
     private static readonly TimeSpan ReassertInterval = TimeSpan.FromSeconds(60);
 
     private readonly IPowerService _power;
+    private readonly ActivitySimulator _simulator;
     private readonly SettingsStore _store;
     private readonly TimeProvider _time;
     private readonly Action<string> _log;
@@ -23,8 +25,10 @@ public sealed class AppController
     private DateTimeOffset _lastApplied;
 
     /// <param name="time">The clock. Tests pass a fake one they can move.</param>
-    public AppController(IPowerService power, SettingsStore store, TimeProvider time, Action<string> log)
+    public AppController(
+        IPowerService power, IInputService input, SettingsStore store, TimeProvider time, Action<string> log)
     {
+        _simulator = new ActivitySimulator(input, log);
         _power = power;
         _store = store;
         _time = time;
@@ -147,6 +151,10 @@ public sealed class AppController
         _session = Current.Session; // An expired timer is already gone from this one.
 
         ApplyPowerRequest(forceReassert);
+        if (Current.ShouldBeActive && Settings.Mode == KeepAwakeMode.SimulateActivity)
+        {
+            _simulator.Update(Now, Settings);
+        }
 
         if (Current.State != previousState)
         {
