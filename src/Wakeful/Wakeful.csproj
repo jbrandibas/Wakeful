@@ -9,6 +9,22 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <!-- Shown in Explorer and Task Manager. The version comes from Directory.Build.props. -->
+  <PropertyGroup>
+    <ApplicationIcon>..\..\assets\active.ico</ApplicationIcon>
+    <AssemblyTitle>Wakeful</AssemblyTitle>
+    <Product>Wakeful</Product>
+    <Description>Keeps your PC awake.</Description>
+    <Authors>Joe Brandibas</Authors>
+    <Copyright>Copyright (c) 2026 Joe Brandibas</Copyright>
+
+    <!-- Keeps the product version a plain "0.1.0" instead of adding the git commit. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <!-- The app is in English, so skip WinForms' translations. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- Tray icons are stored inside the exe. Redraw them with assets/generate-icons.ps1. -->
     <EmbeddedResource Include="..\..\assets\*.ico" LogicalName="%(Filename).ico" />

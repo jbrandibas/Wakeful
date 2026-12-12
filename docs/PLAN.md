@@ -95,7 +95,7 @@ A battery pause uses the gray icon with its own tooltip text. The "next active" 
 - [x] **3. Tray.** Three state icons and their script, resume-from-sleep handling, menu, toggle, quick timers, "until" dialog, countdown tooltip, notifications, log file, release of state on every exit path.
 - [x] **4. Settings window.** All controls, Save/Cancel applied live, start with Windows, single instance, About.
 - [x] **5. Simulate activity.** F15 and mouse nudge with idle detection; battery rule and schedule wired into the running app.
-- [ ] **6. Packaging.** Two publish profiles, per-user Inno Setup script, exe icon, version info.
+- [x] **6. Packaging.** Two publish profiles, per-user Inno Setup script, exe icon, version info.
 - [ ] **7. Release.** `release.yml` (builds, zips, SHA-256 checksums, notes from CHANGELOG), README with FAQ, CHANGELOG, issue templates, local `v0.1.0` tag. No push.
 
 Controls for features that arrive in milestone 5 are saved in milestone 4 but have no effect until then.

@@ -12,6 +12,10 @@ C#, .NET 10 LTS (`net10.0-windows`), WinForms, System.Text.Json, xUnit.
 - Test: `dotnet test`
 - Run: `dotnet run --project src/Wakeful`
 - Prove it on a real PC: `dotnet run --project tools/Wakeful.Harness -- --mode system`
+- Small exe (needs .NET 10): `dotnet publish src/Wakeful -p:PublishProfile=framework-dependent`
+- Standalone exe: `dotnet publish src/Wakeful -p:PublishProfile=self-contained`
+- Installer, after the standalone exe: `ISCC.exe installer/wakeful.iss` (Inno Setup 6)
+- All of these go to `artifacts/`. The version is set once, in `Directory.Build.props`.
 
 ## Folder layout
 
@@ -19,7 +23,7 @@ C#, .NET 10 LTS (`net10.0-windows`), WinForms, System.Text.Json, xUnit.
 - `tests/Wakeful.Tests/` unit tests
 - `tools/Wakeful.Harness/` console proof tool, never shipped
 - `assets/` tray icons and `generate-icons.ps1`, the script that draws them
-- `installer/` Inno Setup script (milestone 6)
+- `installer/` Inno Setup script
 
 ## Conventions
 
