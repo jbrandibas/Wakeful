@@ -57,6 +57,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
     /// <summary>Safe to call from any thread. Used when Wakeful is launched a second time.</summary>
     public void RequestShowSettings() => _uiThread.Post(_ => ShowSettings(), null);
 
+    /// <summary>Safe to call from any thread. Used when the installer needs Wakeful closed.</summary>
+    public void RequestExit() => _uiThread.Post(_ => ExitThread(), null);
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)

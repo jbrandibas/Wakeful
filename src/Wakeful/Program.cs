@@ -8,7 +8,7 @@ namespace Wakeful;
 
 internal static class Program
 {
-    // The installer (milestone 6) uses this name to detect a running copy.
+    // installer/wakeful.iss uses this name to find and close a running copy. Keep them the same.
     private const string InstanceName = "Wakeful.SingleInstance";
 
     [STAThread] // WinForms requires a single-threaded apartment.
@@ -33,7 +33,7 @@ internal static class Program
 
         var startup = new StartupRegistry(Environment.ProcessPath!);
         using var tray = new TrayApplicationContext(controller, startup);
-        instance.Listen(tray.RequestShowSettings);
+        instance.Listen(tray.RequestShowSettings, tray.RequestExit);
         Application.Run(tray);
 
         controller.Release(); // Normal exit.

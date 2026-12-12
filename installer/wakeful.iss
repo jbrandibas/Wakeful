@@ -7,6 +7,8 @@
 ; Everything installs for the current user only, so it never asks for admin rights.
 
 #define AppExe "Wakeful.exe"
+; Same name as InstanceName in src/Wakeful/Program.cs.
+#define InstanceName "Wakeful.SingleInstance"
 #define SourceExe "..\artifacts\self-contained\" + AppExe
 ; Read the version from the exe, so it is only ever set in Directory.Build.props.
 #define AppVersion GetStringFileInfo(SourceExe, "ProductVersion")
@@ -26,8 +28,9 @@ DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
-; Same name as InstanceName in Program.cs. Setup asks the user to exit Wakeful if it is running.
-AppMutex=Wakeful.SingleInstance
+; The code below offers to close a running copy. If that fails, this makes Setup show its own
+; "please close it" message instead of replacing files that are in use.
+AppMutex={#InstanceName}
 
 ; Don't re-tick "Start with Windows" on upgrades. The user may have turned it off in the app.
 UsePreviousTasks=no
@@ -60,6 +63,67 @@ Filename: "{app}\{#AppExe}"; Description: "Start Wakeful now"; Flags: nowait pos
 [Code]
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+  EVENT_MODIFY_STATE = 2;      { Permission to signal an event. }
+  CloseTimeoutSeconds = 10;
+
+{ Opens an event that another program created. Returns 0 if it doesn't exist. }
+function OpenEvent(Access: LongWord; Inherit: BOOL; Name: String): THandle;
+  external 'OpenEventW@kernel32.dll stdcall';
+
+{ Signals the event, which Wakeful is waiting for. }
+function SetEvent(Event: THandle): BOOL;
+  external 'SetEvent@kernel32.dll stdcall';
+
+function CloseHandle(Handle: THandle): BOOL;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+{ Asks Wakeful to exit normally, as if the user chose Exit, and waits until it has. }
+procedure CloseWakeful;
+var
+  ExitEvent: THandle;
+  Tries: Integer;
+begin
+  ExitEvent := OpenEvent(EVENT_MODIFY_STATE, False, 'Local\{#InstanceName}.Exit');
+  if ExitEvent = 0 then
+    Exit;
+
+  SetEvent(ExitEvent);
+  CloseHandle(ExitEvent);
+
+  Tries := 0;
+  while CheckForMutexes('{#InstanceName}') and (Tries < CloseTimeoutSeconds * 10) do
+  begin
+    Sleep(100);
+    Tries := Tries + 1;
+  end;
+end;
+
+{ Returns False if the user wants to leave Wakeful running, which cancels everything.
+  A fully silent run can't ask, so it counts as No. }
+function OfferToCloseWakeful(Activity: String): Boolean;
+begin
+  Result := True;
+  if not CheckForMutexes('{#InstanceName}') then
+    Exit;
+
+  Result := SuppressibleMsgBox(
+    'Wakeful is running and needs to close before ' + Activity + ' can continue.' + #13#10#13#10
+      + 'All your saved settings will be kept.' + #13#10#13#10
+      + 'Close it now?',
+    mbConfirmation, MB_YESNO, IDNO) = IDYES;
+  if Result then
+    CloseWakeful;
+end;
+
+function InitializeSetup: Boolean;
+begin
+  Result := OfferToCloseWakeful('setup');
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  Result := OfferToCloseWakeful('uninstall');
+end;
 
 { Removes the startup entry whether the installer or the app created it, but leaves it alone
   if it starts a copy of Wakeful in another folder. }
