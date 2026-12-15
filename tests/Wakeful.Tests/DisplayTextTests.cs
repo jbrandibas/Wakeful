@@ -65,6 +65,53 @@ public sealed class DisplayTextTests
         Assert.Equal(expected, DisplayText.StatusDetail(active, settings, Now));
     }
 
+    [Fact]
+    public void ActiveMenuText_ShowsTimeLeftOnlyWithATimer()
+    {
+        var withTimer = new Decision(WakefulState.Active, new Session(IsOn: true, Now.AddMinutes(42)));
+        var noTimer = new Decision(WakefulState.Active, new Session(IsOn: true));
+
+        Assert.Equal("Active (42 min left)", DisplayText.ActiveMenuText(withTimer, Now));
+        Assert.Equal("Active", DisplayText.ActiveMenuText(noTimer, Now));
+        Assert.Equal("Active", DisplayText.ActiveMenuText(new Decision(WakefulState.Off, Session.Off), Now));
+    }
+
+    [Fact]
+    public void IsRunning_MarksTheChoiceThatStartedTheTimer()
+    {
+        var timer = new Decision(WakefulState.Active, new Session(IsOn: true, Now.AddMinutes(20)));
+
+        Assert.True(DisplayText.IsRunning(KeepAwakeDuration.Minutes30, timer, KeepAwakeDuration.Minutes30));
+        Assert.False(DisplayText.IsRunning(KeepAwakeDuration.Hours1, timer, KeepAwakeDuration.Minutes30));
+        Assert.False(DisplayText.IsRunning(null, timer, KeepAwakeDuration.Minutes30));
+
+        // null stands for "Until a specific time".
+        Assert.True(DisplayText.IsRunning(null, timer, timerLength: null));
+    }
+
+    [Fact]
+    public void IsRunning_OnWithoutTimer_MarksIndefinitely()
+    {
+        // The leftover length from an expired timer must not be marked.
+        var noTimer = new Decision(WakefulState.Active, new Session(IsOn: true));
+
+        Assert.True(DisplayText.IsRunning(KeepAwakeDuration.Indefinitely, noTimer, KeepAwakeDuration.Minutes15));
+        Assert.False(DisplayText.IsRunning(KeepAwakeDuration.Minutes15, noTimer, KeepAwakeDuration.Minutes15));
+    }
+
+    [Fact]
+    public void IsRunning_WhenOff_MarksNothing()
+    {
+        var off = new Decision(WakefulState.Off, Session.Off);
+
+        foreach (var duration in Enum.GetValues<KeepAwakeDuration>())
+        {
+            Assert.False(DisplayText.IsRunning(duration, off, duration));
+        }
+
+        Assert.False(DisplayText.IsRunning(null, off, timerLength: null));
+    }
+
     private static string Tooltip(WakefulState state, Session session, DateTime? nextStart = null) =>
         DisplayText.Tooltip(new Decision(state, session, NextStart: nextStart), new AppSettings(), Now);
 }

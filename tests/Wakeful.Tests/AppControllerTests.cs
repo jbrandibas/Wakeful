@@ -52,6 +52,22 @@ public sealed class AppControllerTests : IDisposable
     }
 
     [Fact]
+    public void RemembersWhichChoiceStartedTheTimer()
+    {
+        var controller = Create(new AppSettings { DefaultDuration = KeepAwakeDuration.Hours2 });
+
+        controller.KeepAwakeFor(KeepAwakeDuration.Minutes30);
+        Assert.Equal(KeepAwakeDuration.Minutes30, controller.TimerLength);
+
+        controller.KeepAwakeUntil(new TimeOnly(17, 0));
+        Assert.Null(controller.TimerLength);
+
+        controller.Toggle(); // Off
+        controller.Toggle(); // On again, for the default duration
+        Assert.Equal(KeepAwakeDuration.Hours2, controller.TimerLength);
+    }
+
+    [Fact]
     public void WhileActive_ReassertsEvery60Seconds()
     {
         var controller = Create();

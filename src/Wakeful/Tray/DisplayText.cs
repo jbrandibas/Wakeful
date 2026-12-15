@@ -39,6 +39,28 @@ public static class DisplayText
             _ => Describe(decision, settings, now),
         };
 
+    /// <summary>The tray menu's on/off item, for example "Active (42 min left)".</summary>
+    public static string ActiveMenuText(Decision decision, DateTimeOffset now) =>
+        decision.Session.TimerEnd is { } end ? $"Active ({TimeLeftText(end, now)})" : "Active";
+
+    /// <summary>
+    /// True if this "Keep awake for" choice is the one running, so the menu can mark it.
+    /// </summary>
+    /// <param name="choice">A length, or null for "Until a specific time".</param>
+    /// <param name="timerLength">The length that started the timer, from AppController.</param>
+    public static bool IsRunning(KeepAwakeDuration? choice, Decision decision, KeepAwakeDuration? timerLength)
+    {
+        if (!decision.Session.IsOn)
+        {
+            return false;
+        }
+
+        // On without a timer means Indefinitely, however it was switched on.
+        return decision.Session.TimerEnd is null
+            ? choice == KeepAwakeDuration.Indefinitely
+            : choice == timerLength;
+    }
+
     /// <summary>What Wakeful is doing while active, for example "Simulating activity".</summary>
     private static string Doing(KeepAwakeMode mode) => mode switch
     {
@@ -57,22 +79,20 @@ public static class DisplayText
             _ => "Idle",
         };
 
-    private static string TimeLeft(DateTimeOffset? timerEnd, DateTimeOffset now)
-    {
-        if (timerEnd is null)
-        {
-            return "";
-        }
+    private static string TimeLeft(DateTimeOffset? timerEnd, DateTimeOffset now) =>
+        timerEnd is null ? "" : ", " + TimeLeftText(timerEnd.Value, now);
 
+    private static string TimeLeftText(DateTimeOffset timerEnd, DateTimeOffset now)
+    {
         // Round up, so a new 15-minute timer says 15 and the last minute says 1.
-        var totalMinutes = (int)Math.Ceiling((timerEnd.Value - now).TotalMinutes);
+        var totalMinutes = (int)Math.Ceiling((timerEnd - now).TotalMinutes);
         var (hours, minutes) = Math.DivRem(totalMinutes, 60);
 
         return (hours, minutes) switch
         {
-            (0, _) => $", {minutes} min left",
-            (_, 0) => $", {hours} h left",
-            _ => $", {hours} h {minutes} min left",
+            (0, _) => $"{minutes} min left",
+            (_, 0) => $"{hours} h left",
+            _ => $"{hours} h {minutes} min left",
         };
     }
 

@@ -100,6 +100,21 @@ public sealed class SettingsForm : Form
         _statusDetail.Text = detail;
     }
 
+    /// <summary>
+    /// Shows a mode chosen in the tray menu. That choice is already saved, so it doesn't count
+    /// as an unsaved change, and any other unsaved changes in the window are kept.
+    /// </summary>
+    public void ShowMode(KeepAwakeMode mode)
+    {
+        _original = _original with { Mode = mode };
+        _applied = _applied with { Mode = mode };
+
+        _systemOnly.Checked = mode == KeepAwakeMode.SystemOnly;
+        _systemAndDisplay.Checked = mode == KeepAwakeMode.SystemAndDisplay;
+        _simulateActivity.Checked = mode == KeepAwakeMode.SimulateActivity;
+        UpdateApplyButton();
+    }
+
     /// <summary>The settings as currently shown in the window.</summary>
     public AppSettings ReadValues() => _original with
     {

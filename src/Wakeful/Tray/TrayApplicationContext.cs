@@ -33,7 +33,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _icon.DoubleClicked += ShowSettings;
         _menu.ToggleClicked += controller.Toggle;
         _menu.DurationClicked += controller.KeepAwakeFor;
-        _menu.ModeClicked += controller.SetMode;
+        _menu.ModeClicked += OnModeClicked;
         _menu.UntilTimeClicked += AskForEndTime;
         _menu.SettingsClicked += ShowSettings;
         _menu.AboutClicked += ShowAbout;
@@ -93,7 +93,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
     {
         var decision = _controller.Current;
         _icon.Update(decision.State, DisplayText.Tooltip(decision, _controller.Settings, _controller.Now));
-        _menu.Update(decision, _controller.Settings.Mode);
+        _menu.Update(decision, _controller.Settings.Mode, _controller.TimerLength, _controller.Now);
         _settingsForm?.ShowStatus(
             decision.ShouldBeActive,
             decision.State != WakefulState.Off,
@@ -111,6 +111,15 @@ internal sealed class TrayApplicationContext : ApplicationContext
             ? "Wakeful is now idle, so your PC can sleep normally."
             : "Wakeful is following your schedule again.";
         _icon.ShowNotification("Keep-awake timer finished", text);
+    }
+
+    private void OnModeClicked(KeepAwakeMode mode)
+    {
+        _controller.SetMode(mode);
+
+        // Otherwise an open settings window would still show the old mode, and saving it
+        // would quietly undo the change made here.
+        _settingsForm?.ShowMode(mode);
     }
 
     private void ShowSettings()

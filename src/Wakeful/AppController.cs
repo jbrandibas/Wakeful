@@ -55,6 +55,12 @@ public sealed class AppController
 
     public DateTimeOffset Now => _time.GetLocalNow();
 
+    /// <summary>
+    /// The "Keep awake for" length that started the current timer, or null if it was
+    /// "Until a specific time". Only meaningful while a timer is running.
+    /// </summary>
+    public KeepAwakeDuration? TimerLength { get; private set; }
+
     /// <summary>Call once at startup.</summary>
     public void Start()
     {
@@ -94,6 +100,7 @@ public sealed class AppController
         }
 
         // Look up the offset for that moment, in case the clocks change before then.
+        TimerLength = null;
         _session = new Session(IsOn: true, new DateTimeOffset(end, _time.LocalTimeZone.GetUtcOffset(end)));
         Evaluate();
     }
@@ -137,6 +144,8 @@ public sealed class AppController
 
     private Session CreateSession(KeepAwakeDuration duration)
     {
+        TimerLength = duration;
+
         // Each enum value is its length in minutes.
         DateTimeOffset? end = duration == KeepAwakeDuration.Indefinitely
             ? null

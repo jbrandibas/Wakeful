@@ -11,6 +11,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Turn on / Turn off button next to the status in the settings window. It works at once, without Save.
 - Apply button in the settings window: saves without closing, so the status updates straight away.
+- The tray menu marks the running "Keep awake for" choice and shows the time left, for example "Active (12 min left)".
+
+### Fixed
+
+- Changing the mode from the tray menu while the settings window was open could be undone by saving the window.
 
 ## [0.1.0] - 2026-12-12
 
