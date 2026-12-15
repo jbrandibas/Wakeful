@@ -46,11 +46,23 @@ public sealed class DisplayTextTests
         var waiting = new Decision(
             WakefulState.WaitingForSchedule, new Session(IsOn: true), NextStart: new DateTime(2026, 12, 14, 8, 0, 0));
 
-        Assert.Equal("Click the tray icon to turn it on.", Detail(off));
-        Assert.Equal("System + display, 42 min left", Detail(active));
+        Assert.Equal("", Detail(off));
+        Assert.Equal("Keeping the PC and screen awake, 42 min left", Detail(active));
         Assert.Equal("Waiting for schedule, next active Mon 08:00", Detail(waiting));
 
         static string Detail(Decision decision) => DisplayText.StatusDetail(decision, new AppSettings(), Now);
+    }
+
+    [Theory]
+    [InlineData(KeepAwakeMode.SystemOnly, "Keeping the PC awake")]
+    [InlineData(KeepAwakeMode.SystemAndDisplay, "Keeping the PC and screen awake")]
+    [InlineData(KeepAwakeMode.SimulateActivity, "Simulating activity")]
+    public void StatusDetail_WhileActive_SaysWhatItIsDoing(KeepAwakeMode mode, string expected)
+    {
+        var active = new Decision(WakefulState.Active, new Session(IsOn: true));
+        var settings = new AppSettings { Mode = mode };
+
+        Assert.Equal(expected, DisplayText.StatusDetail(active, settings, Now));
     }
 
     private static string Tooltip(WakefulState state, Session session, DateTime? nextStart = null) =>

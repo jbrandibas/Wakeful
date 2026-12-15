@@ -29,6 +29,7 @@ public sealed class SettingsForm : Form
     private readonly Label _status = CreateLabel("");
     private readonly Label _statusDetail = CreateLabel("");
     private readonly Button _toggle = new() { AutoSize = true, Anchor = AnchorStyles.Left };
+    private readonly Label _trayHint = CreateLabel("You can also click the tray icon to toggle the status.");
 
     private readonly RadioButton _systemOnly = CreateRadio(KeepAwakeMode.SystemOnly);
     private readonly RadioButton _systemAndDisplay = CreateRadio(KeepAwakeMode.SystemAndDisplay);
@@ -128,6 +129,7 @@ public sealed class SettingsForm : Form
         {
             Icon?.Dispose();
             _status.Font.Dispose();
+            _trayHint.Font.Dispose();
         }
 
         base.Dispose(disposing);
@@ -267,8 +269,18 @@ public sealed class SettingsForm : Form
         _toggle.Click += (_, _) => ToggleClicked?.Invoke();
 
         var row = CreateRow(CreateLabel("Wakeful Status:"), _status, _toggle, _statusDetail);
-        row.Margin = new Padding(0, 4, 0, 8);
-        return row;
+        _trayHint.Font = new Font(Font, FontStyle.Italic);
+
+        // Status row on top, the hint underneath.
+        var stack = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            Margin = new Padding(0, 4, 0, 8),
+        };
+        stack.Controls.AddRange([row, _trayHint]);
+        return stack;
     }
 
     private GroupBox CreateModeGroup() => CreateGroup(

@@ -34,10 +34,19 @@ public static class DisplayText
     public static string StatusDetail(Decision decision, AppSettings settings, DateTimeOffset now) =>
         decision.State switch
         {
-            WakefulState.Off => "Click the tray icon to turn it on.",
-            WakefulState.Active => NameOf(settings.Mode) + TimeLeft(decision.Session.TimerEnd, now),
+            WakefulState.Off => "",
+            WakefulState.Active => Doing(settings.Mode) + TimeLeft(decision.Session.TimerEnd, now),
             _ => Describe(decision, settings, now),
         };
+
+    /// <summary>What Wakeful is doing while active, for example "Simulating activity".</summary>
+    private static string Doing(KeepAwakeMode mode) => mode switch
+    {
+        KeepAwakeMode.SystemOnly => "Keeping the PC awake",
+        KeepAwakeMode.SystemAndDisplay => "Keeping the PC and screen awake",
+        KeepAwakeMode.SimulateActivity => "Simulating activity",
+        _ => throw new ArgumentOutOfRangeException(nameof(mode)),
+    };
 
     private static string Describe(Decision decision, AppSettings settings, DateTimeOffset now) =>
         decision.State switch
