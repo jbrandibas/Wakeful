@@ -90,7 +90,7 @@ You can check that your download is exactly what was published. Open PowerShell 
 folder and run this with your file's name:
 
 ```powershell
-Get-FileHash .\Wakeful-Setup-0.1.0.exe -Algorithm SHA256
+Get-FileHash .\Wakeful-Setup-0.1.1.exe -Algorithm SHA256
 ```
 
 Compare the result with the line for that file in `SHA256SUMS.txt`. Upper or lower case doesn't
