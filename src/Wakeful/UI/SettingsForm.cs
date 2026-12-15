@@ -19,7 +19,7 @@ public sealed class SettingsForm : Form
         DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday,
     ];
 
-    private readonly AppSettings _original;
+    private AppSettings _original;
     private readonly Action<AppSettings, bool> _save;
 
     // Dark enough to read easily on the light window background.
@@ -54,6 +54,13 @@ public sealed class SettingsForm : Form
     private readonly CheckBox _activateOnLaunch = CreateCheck("Activate automatically on launch");
     private readonly CheckBox _showNotifications = CreateCheck("Show notifications");
 
+    private readonly Button _apply = new() { Text = "Apply", AutoSize = true, Enabled = false };
+
+    // What the window showed when it opened or was last applied. Apply is greyed out until
+    // the controls differ from this.
+    private AppSettings _applied = new();
+    private bool _appliedStartWithWindows;
+
     /// <param name="save">Receives the new settings and whether to start with Windows.</param>
     public SettingsForm(AppSettings settings, bool startWithWindows, Action<AppSettings, bool> save)
     {
@@ -68,6 +75,9 @@ public sealed class SettingsForm : Form
         _scheduleEnabled.CheckedChanged += (_, _) => UpdateEnabledControls();
         _batteryEnabled.CheckedChanged += (_, _) => UpdateEnabledControls();
         UpdateEnabledControls();
+
+        RememberApplied();
+        WatchForChanges();
     }
 
     /// <summary>Raised when the Turn on / Turn off button is clicked. Takes effect at once.</summary>
@@ -207,13 +217,34 @@ public sealed class SettingsForm : Form
         _batteryThreshold.Enabled = _batteryEnabled.Checked;
     }
 
+    // ---- Save and Apply ----
+
     private void OnSaveClicked(object? sender, EventArgs e)
+    {
+        if (TrySave())
+        {
+            Close();
+        }
+    }
+
+    /// <summary>Saves like Save, but keeps the window open so the status line updates.</summary>
+    private void OnApplyClicked(object? sender, EventArgs e)
+    {
+        if (TrySave())
+        {
+            RememberApplied();
+            UpdateApplyButton();
+        }
+    }
+
+    /// <summary>Checks and saves the values shown. Returns false, after telling the user, if it can't.</summary>
+    private bool TrySave()
     {
         var settings = ReadValues();
         if (settings.Schedule.Enabled && settings.Schedule.Days.Count == 0)
         {
             ShowProblem("Choose at least one day for the schedule, or turn the schedule off.");
-            return;
+            return false;
         }
 
         try
@@ -223,10 +254,61 @@ public sealed class SettingsForm : Form
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
         {
             ShowProblem($"Your settings could not be saved.\n\n{ex.Message}");
-            return;
+            return false;
         }
 
-        Close();
+        _original = settings;
+        return true;
+    }
+
+    private void RememberApplied()
+    {
+        _applied = ReadValues();
+        _appliedStartWithWindows = StartWithWindows;
+    }
+
+    /// <summary>Greys out Apply unless something has changed since the last save.</summary>
+    private void UpdateApplyButton() =>
+        _apply.Enabled = StartWithWindows != _appliedStartWithWindows || !SameSettings(ReadValues(), _applied);
+
+    // Records compare their fields, but the list of days is compared as a list object,
+    // not by its contents, so the days are checked separately.
+    private static bool SameSettings(AppSettings a, AppSettings b) =>
+        a.Schedule.Days.SequenceEqual(b.Schedule.Days)
+        && a with { Schedule = a.Schedule with { Days = b.Schedule.Days } } == b;
+
+    /// <summary>Re-checks the Apply button whenever any control changes.</summary>
+    private void WatchForChanges()
+    {
+        CheckBox[] checks =
+        [
+            _scheduleEnabled, _batteryEnabled, _startWithWindows, _startMinimized,
+            _activateOnLaunch, _showNotifications, .. _days,
+        ];
+        foreach (var check in checks)
+        {
+            check.CheckedChanged += (_, _) => UpdateApplyButton();
+        }
+
+        foreach (var radio in new[] { _systemOnly, _systemAndDisplay, _simulateActivity })
+        {
+            radio.CheckedChanged += (_, _) => UpdateApplyButton();
+        }
+
+        foreach (var dropDown in new[] { _method, _defaultDuration })
+        {
+            dropDown.SelectedIndexChanged += (_, _) => UpdateApplyButton();
+        }
+
+        foreach (var number in new[] { _interval, _batteryThreshold })
+        {
+            number.ValueChanged += (_, _) => UpdateApplyButton();
+        }
+
+        foreach (var picker in new[] { _start, _end })
+        {
+            picker.ValueChanged += (_, _) => UpdateApplyButton();
+        }
     }
 
     private void ShowProblem(string message) =>
@@ -313,10 +395,11 @@ public sealed class SettingsForm : Form
         var cancel = new Button { Text = "Cancel", AutoSize = true };
         save.Click += OnSaveClicked;
         cancel.Click += (_, _) => Close();
+        _apply.Click += OnApplyClicked;
         AcceptButton = save;   // Enter
         CancelButton = cancel; // Esc
 
-        var row = CreateRow(save, cancel);
+        var row = CreateRow(save, cancel, _apply);
         row.Anchor = AnchorStyles.Right;
         return row;
     }
