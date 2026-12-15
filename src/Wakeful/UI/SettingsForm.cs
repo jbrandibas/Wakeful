@@ -28,6 +28,7 @@ public sealed class SettingsForm : Form
 
     private readonly Label _status = CreateLabel("");
     private readonly Label _statusDetail = CreateLabel("");
+    private readonly Button _toggle = new() { AutoSize = true, Anchor = AnchorStyles.Left };
 
     private readonly RadioButton _systemOnly = CreateRadio(KeepAwakeMode.SystemOnly);
     private readonly RadioButton _systemAndDisplay = CreateRadio(KeepAwakeMode.SystemAndDisplay);
@@ -68,14 +69,23 @@ public sealed class SettingsForm : Form
         UpdateEnabledControls();
     }
 
+    /// <summary>Raised when the Turn on / Turn off button is clicked. Takes effect at once.</summary>
+    public event Action? ToggleClicked;
+
     public bool StartWithWindows => _startWithWindows.Checked;
 
     /// <summary>Shows whether the PC is being kept awake right now, and why or for how long.</summary>
-    public void ShowStatus(bool isActive, string detail)
+    /// <param name="isActive">Keeping the PC awake right now.</param>
+    /// <param name="isOn">
+    /// Switched on. Can be true while inactive, for example while waiting for the schedule,
+    /// so the button offers "Turn off" then too, just like the tray menu.
+    /// </param>
+    public void ShowStatus(bool isActive, bool isOn, string detail)
     {
         // Called every second. WinForms ignores values that haven't changed, so it won't flicker.
         _status.Text = isActive ? "ACTIVE" : "INACTIVE";
         _status.ForeColor = isActive ? ActiveGreen : InactiveRed;
+        _toggle.Text = isOn ? "Turn off" : "Turn on";
         _statusDetail.Text = detail;
     }
 
@@ -250,7 +260,13 @@ public sealed class SettingsForm : Form
     {
         _status.Font = new Font(Font, FontStyle.Bold);
 
-        var row = CreateRow(CreateLabel("Wakeful Status:"), _status, _statusDetail);
+        // Room for the longer word, so the button doesn't shift when the status changes.
+        _status.MinimumSize = new Size(TextRenderer.MeasureText("INACTIVE", _status.Font).Width, 0);
+
+        // Switches straight away, without Save, like clicking the tray icon.
+        _toggle.Click += (_, _) => ToggleClicked?.Invoke();
+
+        var row = CreateRow(CreateLabel("Wakeful Status:"), _status, _toggle, _statusDetail);
         row.Margin = new Padding(0, 4, 0, 8);
         return row;
     }

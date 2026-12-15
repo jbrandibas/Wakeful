@@ -7,6 +7,10 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Turn on / Turn off button next to the status in the settings window. It works at once, without Save.
+
 ## [0.1.0] - 2026-12-12
 
 First version.

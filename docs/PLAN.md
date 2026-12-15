@@ -11,6 +11,7 @@ Wakeful is a Windows tray utility that keeps the PC awake, replacing a USB mouse
 | Framework | **.NET 10 LTS** (`net10.0-windows`), replacing .NET 8, whose support ended 2026-11-10. Every ".NET 8" in the prompt becomes ".NET 10", including the README and runtime links. |
 | Settings window | Native Windows look: standard controls, system font. `design.md` applies only to the icon accent color (cyan `#27D3E0`). |
 | Settings status line | Added on request: a bold green ACTIVE or red INACTIVE, with the reason or time left. |
+| Settings on/off button | Added on request after 0.1.0: Turn on / Turn off beside the status, same as clicking the tray icon, no Save needed. |
 | Installer | Added on request: offers to close a running copy, and keeps the Start with Windows choice across upgrades and reinstalls. |
 | Timer vs schedule | A hand-picked timer runs even outside the schedule window, then the schedule takes over again. |
 

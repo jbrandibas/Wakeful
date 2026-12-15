@@ -96,6 +96,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         _menu.Update(decision, _controller.Settings.Mode);
         _settingsForm?.ShowStatus(
             decision.ShouldBeActive,
+            decision.State != WakefulState.Off,
             DisplayText.StatusDetail(decision, _controller.Settings, _controller.Now));
     }
 
@@ -117,6 +118,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
         if (_settingsForm is null)
         {
             _settingsForm = new SettingsForm(_controller.Settings, _startup.IsEnabled, SaveSettings);
+            _settingsForm.ToggleClicked += _controller.Toggle;
             _settingsForm.FormClosed += (_, _) => _settingsForm = null;
             Refresh(); // Fills in the status line before the window appears.
             _settingsForm.Show();
